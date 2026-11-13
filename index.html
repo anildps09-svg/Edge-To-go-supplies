@@ -166,6 +166,12 @@
   @media (prefers-color-scheme: dark){.card .sku{color:#7fe3a0}}
   .card .packline{font-size:.78rem;font-weight:700;color:var(--green-dark);background:var(--surface-2);
     border-radius:7px;padding:4px 8px;align-self:flex-start}
+  .card .price{font-size:1.18rem;font-weight:800;color:var(--navy);line-height:1.15;margin-top:3px}
+  @media (prefers-color-scheme: dark){.card .price{color:#eaf4ee}}
+  .card .price span{font-size:.8rem;font-weight:700;color:var(--muted)}
+  .card .price-sub{font-size:.82rem;font-weight:600;color:var(--muted);line-height:1.35}
+  .card .price-call{font-size:1.02rem;font-weight:800;color:var(--green-dark);margin-top:3px}
+  @media (prefers-color-scheme: dark){.card .price-call{color:#7fe3a0}}
   @media (prefers-color-scheme: dark){.card .packline{color:#7fe3a0}}
   .card .catlab{margin-top:auto;padding-top:8px;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--green)}
   .card .actions{display:flex;gap:8px;padding:0 14px 14px}
@@ -245,6 +251,11 @@
   .li .packtag{display:inline-block;margin-top:4px;font-size:.72rem;font-weight:800;letter-spacing:.04em;
     text-transform:uppercase;background:var(--surface-2);border:1px solid var(--line-strong);
     color:var(--green-dark);border-radius:999px;padding:2px 9px}
+  .li .lprice{display:block;margin-top:6px;font-size:.86rem;font-weight:700;color:var(--ink)}
+  .li .lprice .ltot{color:var(--green-dark)}
+  @media (prefers-color-scheme: dark){.li .lprice .ltot{color:#7fe3a0}}
+  .drawer-foot .gtot{font-size:1.08rem;font-weight:800;color:var(--ink);margin-top:6px}
+  .drawer-foot .gnote{font-size:.82rem;color:var(--muted);margin-top:4px}
   @media (prefers-color-scheme: dark){.li .packtag{color:#7fe3a0}}
   .qty{display:flex;align-items:center;gap:6px}
   .qty button{width:34px;height:34px;border-radius:9px;border:1.5px solid var(--line-strong);background:var(--surface);
@@ -281,6 +292,9 @@
   .pack-opt span{font-size:.78rem;color:var(--muted)}
   .pack-opt[aria-pressed="true"]{border-color:var(--green);background:var(--surface-2)}
   .pack-opt[aria-pressed="true"] b{color:var(--green-dark)}
+  .modal .mprice{margin-top:16px;font-size:1.25rem;font-weight:800;color:var(--navy);line-height:1.2}
+  @media (prefers-color-scheme: dark){.modal .mprice{color:#eaf4ee}}
+  .modal .mprice span{display:block;font-size:.85rem;font-weight:600;color:var(--muted);margin-top:3px}
   @media (prefers-color-scheme: dark){.pack-opt[aria-pressed="true"] b{color:#7fe3a0}}
   .modal .mrow{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
   .modal .mrow .btn-add{flex:1 1 180px;min-height:48px}
@@ -496,10 +510,11 @@
       <div class="packpick">
         <div class="plab">Choose your pack</div>
         <div class="opts">
-          <button class="pack-opt" type="button" id="packCase" aria-pressed="true"><b>Full Case</b><span>Wholesale case quantity</span></button>
-          <button class="pack-opt" type="button" id="packSmall" aria-pressed="false"><b>Small Pack</b><span>Smaller quantity — no full case needed</span></button>
+          <button class="pack-opt" type="button" id="packCase" aria-pressed="true"><b>Full Case</b><span id="packCaseSub">Wholesale case quantity</span></button>
+          <button class="pack-opt" type="button" id="packSmall" aria-pressed="false"><b>Small Pack</b><span id="packSmallSub">Smaller quantity — no full case needed</span></button>
         </div>
       </div>
+      <div class="mprice" id="modalPrice"></div>
       <div class="mrow">
         <button class="btn-add" id="modalAdd" type="button">Add to List</button>
         <a class="btn-call2" href="tel:4792248530">Call to Order</a>
@@ -687,11 +702,131 @@
       ["Degreaser Liquid","","LQ-DGSR-4","cleaning"] ]}
   ];
 
+  /* Prices: WebstaurantStore match - $1 per case; 3+ cases - $3 per case. [case, bulk3, pack|null]; missing = call for price */
+  var PRICES = {
+    "Wooden Compostable Fork, Heavy Weight": [22.49, 20.49, 2.25],
+    "Wooden Compostable Knife, Heavy Weight": [22.49, 20.49, 2.25],
+    "Wooden Compostable Spoon, Heavy Weight": [22.49, 20.49, 2.25],
+    "Wooden Compostable Tasting Spoon, Heavy Weight": [42.49, 40.49, null],
+    "6″ × 6″ Bagasse Hinged Container, 1 Compartment": [60.99, 58.99, null],
+    "8″ × 8″ Bagasse Hinged Container, 1 Compartment": [39.49, 37.49, null],
+    "9″ × 6″ Bagasse Hinged Container, 1 Compartment": [35.99, 33.99, null],
+    "9″ × 9″ Bagasse Hinged Container, 1 Compartment": [51.99, 49.99, null],
+    "9″ × 9″ Bagasse Hinged Container, 3 Compartment": [46.49, 44.49, null],
+    "6″ × 6″ Hive Bagasse Container, 1 Compartment": [60.99, 58.99, null],
+    "9″ × 6″ Hive Bagasse Container, 1 Compartment": [35.99, 33.99, null],
+    "9″ × 9″ Hive Bagasse Container, 3 Compartment": [46.49, 44.49, null],
+    "9″ Bagasse Plate, Round, 1 Compartment": [42.99, 40.99, null],
+    "9″ Bagasse Plate, Round, 3 Compartment": [42.99, 40.99, null],
+    "10″ Bagasse Plate, Round, 3 Compartment": [56.99, 54.99, null],
+    "10″ Bagasse Plate, Round, 1 Compartment": [56.99, 54.99, null],
+    "11″ Bagasse Plate, Rectangle, 5 Compartment": [65.99, 63.99, null],
+    "10″ × 10″ Bagasse Plate, Square": [57.49, 55.49, null],
+    "4 oz PP Portion Cup (Karat, 73mm)": [34.99, 32.99, null],
+    "2 oz PP Portion Cup (Karat)": [21.99, 19.99, null],
+    "PP Lid for 1.5 oz & 2 oz Portion Cups": [23.99, 21.99, null],
+    "PP Lid for 3.25, 4 & 5.5 oz Portion Cups": [20.49, 18.49, null],
+    "4 oz Karat Hot Cups": [30.49, 28.49, null],
+    "8 oz Karat Hot Cups": [37.49, 35.49, null],
+    "6 oz Tea Hot Cups": [58.49, 56.49, null],
+    "8 oz Tea Hot Cups": [45.49, 43.49, null],
+    "Karat Paper Towel MultiFOLD, Kraft": [22.99, 20.99, null],
+    "Karat Paper Towel MultiFOLD, White": [25.49, 23.49, null],
+    "Vinyl Powder-Free Gloves, Medium — Blue": [23.49, 21.49, null],
+    "Vinyl Powder-Free Gloves, Large — Blue": [23.49, 21.49, null],
+    "Vinyl Powder-Free Gloves, X-Large — Blue": [23.49, 21.49, null],
+    "Vinyl Powder-Free Gloves, Medium — Clear": [23.49, 21.49, null],
+    "Vinyl Powder-Free Gloves, Large — Clear": [23.49, 21.49, null],
+    "Vinyl Powder-Free Gloves, X-Large — Clear": [23.49, 21.49, null],
+    "Vinyl Powder-Free Gloves, Medium — Black": [37.49, 35.49, null],
+    "Vinyl Powder-Free Gloves, Large — Black": [37.49, 35.49, null],
+    "Vinyl Powder-Free Gloves, X-Large — Black": [37.49, 35.49, null],
+    "Nitrile Powder-Free Gloves, Large — Black": [71.49, 69.49, null],
+    "Nitrile Powder-Free Gloves, X-Large — Black": [71.49, 69.49, null],
+    "6″ × 6″ MFPP Hinged Container, 1 Compartment — Black": [23.49, 21.49, null],
+    "6″ × 6″ MFPP Hinged Container, 1 Compartment — White": [23.49, 21.49, null],
+    "8″ × 8″ MFPP Hinged Container, 1 Compartment — Black": [24.99, 22.99, null],
+    "8″ × 8″ MFPP Hinged Container, 1 Compartment — White": [24.99, 22.99, null],
+    "8″ × 8″ MFPP Hinged Container, 3 Compartments — Black": [25.99, 23.99, null],
+    "8″ × 8″ MFPP Hinged Container, 3 Compartments — White": [25.99, 23.99, null],
+    "9″ × 6″ MFPP Hinged Container, 1 Compartment — Black": [25.49, 23.49, null],
+    "9″ × 6″ MFPP Hinged Container, 1 Compartment — White": [25.49, 23.49, null],
+    "9″ × 9″ MFPP Hinged Container, 1 Compartment — Black": [34.49, 32.49, null],
+    "9″ × 9″ MFPP Hinged Container, 1 Compartment — White": [34.49, 32.49, null],
+    "9″ × 9″ MFPP Hinged Container, 3 Compartments — Black": [34.49, 32.49, null],
+    "9″ × 9″ MFPP Hinged Container, 3 Compartments — White": [34.49, 32.49, null],
+    "Cutlery Kits": [30.99, 28.99, null],
+    "Tea Spoon, Medium-Heavy Weight — Black": [19.99, 17.99, null],
+    "Tea Spoon, Medium-Heavy Weight — White": [19.99, 17.99, null],
+    "Tea Spoon, PREMIUM Extra Heavy Weight — Black": [23.99, 21.99, null],
+    "Tea Spoon, PREMIUM Extra Heavy Weight — White": [23.99, 21.99, null],
+    "Tea Spoon, Extra Heavy Weight — Black": [23.99, 21.99, null],
+    "Tea Spoon, Extra Heavy Weight — White": [23.99, 21.99, null],
+    "Cutlery Kits, Heavy Weight": [35.99, 33.99, null],
+    "Paper Shopping Bag — Balboa": [30.49, 28.49, null],
+    "Paper Shopping Bag — Laguna": [35.99, 33.99, null],
+    "Paper Shopping Bag — Malibu": [44.49, 42.49, null],
+    "Paper Shopping Bag — Huntington": [65.99, 63.99, null],
+    "Paper Shopping Bag — Newport": [62.99, 60.99, null],
+    "4 lb Paper Bag, Kraft": [9.99, 7.99, 2.50],
+    "4 lb Paper Bag, White": [17.99, 15.99, 4.50],
+    "6 lb Paper Bag, White": [19.99, 17.99, 5.00],
+    "8 lb Paper Bag, Kraft": [14.99, 12.99, 7.50],
+    "8 lb Paper Bag, White": [23.99, 21.99, 12.00],
+    "12 lb Paper Bag, Kraft": [17.99, 15.99, 9.00],
+    "12 lb Paper Bag, White": [24.99, 22.99, 12.50],
+    "4 Cup Molded Fiber Carrier": [37.99, 35.99, null],
+    "2 Cup Molded Fiber Carrier": [24.49, 22.49, null],
+    "4 Cup Paperboard Carrier with Handle": [59.99, 57.99, null],
+    "Cup Jacket for 10–24 oz Hot Cups": [42.49, 40.49, null],
+    "Cup Jacket for 8 oz Hot Cups": [38.49, 36.49, null],
+    "12″ × 2000′ WRAP ’N GO Foodservice Film": [12.49, 10.49, null],
+    "18″ × 2000′ WRAP ’N GO Foodservice Film": [17.49, 15.49, null],
+    "24″ × 2000′ WRAP ’N GO Foodservice Film": [26.99, 24.99, null],
+    "18″ × 1000′ HD Aluminum Foil Roll": [77.49, 75.49, null],
+    "18″ × 1000′ SD Aluminum Foil Roll": [60.99, 58.99, null],
+    "18″ × 2000′ Food Wrap Film": [17.49, 15.49, null],
+    "24″ × 2000′ Food Wrap Film": [26.99, 24.99, null],
+    "18″ × 4000′ Meat Film": [77.99, 75.99, null],
+    "8 oz Deli Container": [23.49, 21.49, null],
+    "12 oz Deli Container": [22.49, 20.49, null],
+    "16 oz Deli Container": [25.99, 23.99, null],
+    "32 oz Deli Container": [34.49, 32.49, null],
+    "16 oz Black Rectangle Biryani Box": [29.49, 27.49, null],
+    "28 oz Black Rectangle Biryani Box": [34.49, 32.49, null],
+    "32 oz Black Rectangle Biryani Box": [35.49, 33.49, null],
+    "38 oz Black Rectangle Biryani Box": [35.49, 33.49, null],
+    "16 oz Black Round Biryani Box": [22.49, 20.49, null],
+    "24 oz Black Round Biryani Box": [25.99, 23.99, null],
+    "32 oz Black Round Biryani Box": [27.99, 25.99, null],
+    "Aluminum Full Deep Trays": [58.99, 56.99, null],
+    "Aluminum Medium Trays": [55.49, 53.49, null],
+    "Aluminum Half Deep Trays": [42.99, 40.99, null],
+    "6″ × 6″ Hinged Container, Clear": [54.49, 52.49, null],
+    "9″ × 9″ Hinged Container, Clear": [47.49, 45.49, null],
+    "8″ × 8″ Hinged Container, Clear": [39.49, 37.49, null],
+    "Thank You Bags, Large": [20.49, 18.49, null],
+    "Deli Wax Papers": [75.99, 73.99, null],
+    "Produce Bags": [32.49, 30.49, null],
+    "12 oz PET Juice Bottles": [77.49, 75.49, null],
+    "16 oz PET Juice Bottles": [71.49, 69.49, null],
+    "Juice Bottle Caps": [113.99, 111.99, null],
+    "Aprons, Large": [8.69, 6.69, null],
+    "45 Gal Trash Can Liner": [21.99, 19.99, null],
+    "8 oz Tea Cups": [37.49, 35.49, null],
+    "6 oz Foam Cups": [34.99, 32.99, null],
+    "Dinner Napkins, 2 Ply": [33.49, 31.49, null],
+    "Hair Net Premium": [5.59, 3.59, null],
+    "Oven Cleaning Liquid": [54.49, 52.49, null],
+    "All Purpose Floor Cleaning Liquid": [87.49, 85.49, null],
+    "Degreaser Liquid": [48.49, 46.49, null]
+  };
+
   /* Flatten products with unique keys */
   var PRODUCTS = [];
   CATEGORIES.forEach(function(cat){
     cat.products.forEach(function(p, i){
-      PRODUCTS.push({ key: cat.id + "-" + i, catId: cat.id, catName: cat.name, icon: cat.icon, name: p[0], spec: p[1], sku: p[2] || "", img: p[3] || (cat.id + "-" + i) });
+      PRODUCTS.push({ key: cat.id + "-" + i, catId: cat.id, catName: cat.name, icon: cat.icon, name: p[0], spec: p[1], sku: p[2] || "", img: p[3] || (cat.id + "-" + i), price: (typeof PRICES !== "undefined" && PRICES[p[0]]) || null });
     });
   });
   var byKey = {};
@@ -704,6 +839,22 @@
   var emptyEl = document.getElementById("emptyState");
 
   function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+  /* ---------- Pricing ---------- */
+  function fmt(n){ return "$" + n.toFixed(2); }
+  /* Unit price for a product given pack choice and quantity; null = call for price */
+  function unitPrice(p, pack, qty){
+    if (!p.price) return null;
+    if (pack === "small") return p.price[2];
+    return qty >= 3 ? p.price[1] : p.price[0];
+  }
+  function cardPriceHTML(p){
+    if (!p.price) return '<div class="price-call">Call for price</div>';
+    var h = '<div class="price">' + fmt(p.price[0]) + ' <span>/ case</span></div>' +
+      '<div class="price-sub">3+ cases: ' + fmt(p.price[1]) + ' each</div>';
+    if (p.price[2] != null) h += '<div class="price-sub">Small pack: ' + fmt(p.price[2]) + '</div>';
+    return h;
+  }
 
   /* Build chips */
   var chipDefs = [{ id:"all", name:"All Products" }].concat(CATEGORIES.map(function(c){ return { id:c.id, name:c.name }; }));
@@ -737,6 +888,7 @@
         '<button class="tile" type="button" data-view="' + prod.key + '" aria-label="View ' + esc(prod.name) + '"><img src="assets/products/' + prod.img + '.jpg" alt="' + esc(prod.name) + ' — product photo" loading="lazy" data-icon="' + cat.icon + '" /></button>' +
         '<div class="body"><h3>' + esc(prod.name) + '</h3>' + (prod.sku ? '<div class="sku">SKU ' + esc(prod.sku) + '</div>' : '') +
         (prod.spec ? '<div class="spec">' + esc(prod.spec) + '</div>' : '') +
+        cardPriceHTML(prod) +
         '<div class="packline">Full Case · Small Pack available</div>' +
         '<div class="catlab">' + esc(cat.name) + '</div></div>' +
         '<div class="actions"><button class="btn-add" type="button" data-add="' + prod.key + '">Add to List</button>' +
@@ -808,6 +960,7 @@
   }
   function renderList(){
     var keys = Object.keys(list);
+    var grand = 0, hasPriced = false, hasUnpriced = false;
     if (!keys.length){
       drawerItems.innerHTML = '<div class="drawer-empty"><b>Your list is empty</b>Browse the catalog and tap &ldquo;Add to List&rdquo; on anything you need. Then call us and we&rsquo;ll take it from there.</div>';
     } else {
@@ -815,17 +968,36 @@
       keys.forEach(function(k){
         var parts = k.split("|");
         var p = byKey[parts[0]];
+        var qty = list[k];
         var packLabel = parts[1] === "small" ? "Small Pack" : "Full Case";
+        var unit = unitPrice(p, parts[1], qty);
+        var priceHTML;
+        if (unit == null){
+          hasUnpriced = true;
+          priceHTML = '<span class="lprice">Call for price</span>';
+        } else {
+          hasPriced = true;
+          grand += unit * qty;
+          var unitNote = parts[1] === "small" ? " / pack" : (qty >= 3 ? " / case · 3+ case price" : " / case");
+          priceHTML = '<span class="lprice">' + fmt(unit) + unitNote + ' &nbsp;·&nbsp; <span class="ltot">Total ' + fmt(unit * qty) + '</span></span>';
+        }
         var row = document.createElement("div"); row.className = "li";
         row.innerHTML =
-          '<div class="info"><b>' + esc(p.name) + '</b>' + (p.spec ? '<span>' + esc(p.spec) + '</span>' : '') + (p.sku ? '<br/><span>SKU ' + esc(p.sku) + '</span>' : '') + '<br/><span>' + esc(p.catName) + '</span><br/><span class="packtag">' + packLabel + '</span></div>' +
-          '<div><div class="qty"><button type="button" data-dec="' + k + '" aria-label="Decrease quantity">−</button><span class="n">' + list[k] + '</span><button type="button" data-inc="' + k + '" aria-label="Increase quantity">+</button></div>' +
+          '<div class="info"><b>' + esc(p.name) + '</b>' + (p.spec ? '<span>' + esc(p.spec) + '</span>' : '') + (p.sku ? '<br/><span>SKU ' + esc(p.sku) + '</span>' : '') + '<br/><span>' + esc(p.catName) + '</span><br/><span class="packtag">' + packLabel + '</span>' + priceHTML + '</div>' +
+          '<div><div class="qty"><button type="button" data-dec="' + k + '" aria-label="Decrease quantity">−</button><span class="n">' + qty + '</span><button type="button" data-inc="' + k + '" aria-label="Increase quantity">+</button></div>' +
           '<button class="rm" type="button" data-rm="' + k + '">Remove</button></div>';
         drawerItems.appendChild(row);
       });
     }
     var n = listCount();
-    drawerTot.textContent = n ? (keys.length + " line" + (keys.length > 1 ? "s" : "") + " · " + n + " pack" + (n > 1 ? "s" : "") + " total — call us and read your list, or just tell us what you need.") : "";
+    if (!n){
+      drawerTot.innerHTML = "";
+    } else {
+      var tot = keys.length + " line" + (keys.length > 1 ? "s" : "") + " · " + n + " pack" + (n > 1 ? "s" : "") + " total — call us and read your list, or just tell us what you need.";
+      if (hasPriced) tot += '<div class="gtot">Estimated total: ' + fmt(grand) + '</div>';
+      if (hasUnpriced) tot += '<div class="gnote">Call 479.224.8530 for pricing on items marked Call for price.</div>';
+      drawerTot.innerHTML = tot;
+    }
     refreshCounts();
   }
   function addToList(key, pack){
@@ -868,10 +1040,27 @@
   var packSmallBtn = document.getElementById("packSmall");
   var currentKey = null;
   var modalPack = "case";
+  function updateModalPrice(){
+    var el = document.getElementById("modalPrice");
+    if (!currentKey){ el.innerHTML = ""; return; }
+    var p = byKey[currentKey];
+    if (!p.price){
+      el.innerHTML = 'Call for price<span>Call 479.224.8530 for pricing on this item.</span>';
+      return;
+    }
+    if (modalPack === "small"){
+      el.innerHTML = p.price[2] != null
+        ? fmt(p.price[2]) + ' / small pack'
+        : 'Call for price<span>Call 479.224.8530 for small-pack pricing on this item.</span>';
+    } else {
+      el.innerHTML = fmt(p.price[0]) + ' / case<span>Buy 3+ cases: ' + fmt(p.price[1]) + ' each — the lower price applies automatically in your list.</span>';
+    }
+  }
   function setModalPack(pack){
     modalPack = pack;
     packCaseBtn.setAttribute("aria-pressed", pack === "case" ? "true" : "false");
     packSmallBtn.setAttribute("aria-pressed", pack === "small" ? "true" : "false");
+    updateModalPrice();
     syncModalAdd();
   }
   function syncModalAdd(){
@@ -886,7 +1075,9 @@
     document.getElementById("modalTile").innerHTML = '<img src="assets/products/' + p.img + '.jpg" alt="' + esc(p.name) + ' — product photo" data-icon="' + p.icon + '" />';
     document.getElementById("modalCat").textContent = p.catName;
     document.getElementById("modalName").textContent = p.name;
-    document.getElementById("modalSpec").textContent = (p.sku ? "SKU " + p.sku + " · " : "") + (p.spec ? p.spec + " · " : "") + "Available by full case or small pack — call 479.224.8530 for pricing.";
+    document.getElementById("modalSpec").textContent = (p.sku ? "SKU " + p.sku + " · " : "") + (p.spec ? p.spec + " · " : "") + "Available by full case or small pack.";
+    document.getElementById("packCaseSub").textContent = p.price ? (fmt(p.price[0]) + " / case · 3+ cases " + fmt(p.price[1]) + " each") : "Call for price";
+    document.getElementById("packSmallSub").textContent = (p.price && p.price[2] != null) ? ("Small pack: " + fmt(p.price[2])) : "Call for price";
     setModalPack("case");
     modal.hidden = false;
     requestAnimationFrame(function(){ modal.classList.add("open"); });

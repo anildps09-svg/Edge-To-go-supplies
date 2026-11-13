@@ -5,7 +5,7 @@ packaging supplier in Bentonville / Centerton, Arkansas.
 
 - Phone: **479.224.8530**
 - Email: edgetogosupply@gmail.com
-- Domain: **edgetogosupply.com** (registered 2026-11-12)
+- Domain: **edgetogosupply.com** (chosen 2026-11-12; purchase at Porkbun for $11.81/yr still pending as of 2026-11-13 — not yet registered)
 - Catalog: 123 products in 21 categories, with SKUs, full-case and small-pack options,
   and a Request List that ends in a "Call 479.224.8530 to Order" button.
 
@@ -39,7 +39,7 @@ are local files, so it works fully offline too.
 
 ## Notes
 
-- There are no prices on the site by design — customers build a Request List and call to order.
+- Prices were added 2026-11-13: case price = WebstaurantStore match − $1, 3+ cases = Webstaurant − $3 per case; 116 of 123 products priced, 7 show "Call for price" (no Webstaurant match). Full price table: `prices-2026-11-13.csv`. Customers build a Request List (totals shown) and call to order.
 - This repo is the backup of record for the site code (created 2026-11-12 so the code is
   never lost). The live Muse-hosted copy stays at the is.gd/edgetogo short link until the
   domain deployment is switched over.
